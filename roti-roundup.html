@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Roti Round-Up</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --stove: #1C1712;
+    --stove-2: #241D16;
+    --tawa: #2B2118;
+    --tawa-rim: #3E3022;
+    --roti-raw: #EFE0BC;
+    --roti-cooked: #E0AE52;
+    --roti-toasty: #C97F2E;
+    --burnt: #3A241A;
+    --flame: #FF7A3C;
+    --flame-2: #FFC24B;
+    --chili: #E0432A;
+    --cream: #FBF3E1;
+    --cream-dim: #C9BB98;
+    --good: #6FAE5A;
+    --warn: #E8B84B;
+    --bad: #E0432A;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background:radial-gradient(circle at 50% -10%, var(--stove-2), var(--stove) 60%);
+    color:var(--cream);
+    font-family:'IBM Plex Sans', sans-serif;
+    min-height:100vh;
+    display:flex; align-items:center; justify-content:center;
+    padding:24px 14px;
+    overflow-x:hidden;
+  }
+  .wrap{ width:100%; max-width:680px; text-align:center; }
+
+  h1{
+    font-family:'Fraunces', serif; font-weight:700; font-size:clamp(26px,5vw,36px);
+    margin:0 0 4px;
+  }
+  h1 span{ color:var(--flame); }
+  .tagline{ color:var(--cream-dim); font-size:13px; margin:0 0 20px; }
+
+  .hud{
+    display:flex; justify-content:center; gap:26px; margin-bottom:22px;
+    font-family:'IBM Plex Mono', monospace; font-size:13px; color:var(--cream-dim);
+    flex-wrap:wrap;
+  }
+  .hud b{ color:var(--cream); font-size:16px; display:block; font-family:'IBM Plex Sans', sans-serif; }
+  .lives{ display:flex; gap:4px; justify-content:center; margin-top:2px; }
+  .life-dot{ width:12px; height:12px; border-radius:50%; background:var(--roti-cooked); }
+  .life-dot.lost{ background:transparent; border:1.5px solid var(--cream-dim); opacity:0.4; }
+
+  .board{
+    display:flex; flex-wrap:wrap; justify-content:center; gap:22px;
+    min-height:280px; align-items:flex-end; padding:10px 0 20px;
+    position:relative;
+  }
+  .board.shake{ animation:shake 0.35s ease; }
+  @keyframes shake{
+    0%,100%{ transform:translateX(0); }
+    20%{ transform:translateX(-8px); }
+    40%{ transform:translateX(7px); }
+    60%{ transform:translateX(-5px); }
+    80%{ transform:translateX(4px); }
+  }
+
+  .pan-slot{
+    width:118px; display:flex; flex-direction:column; align-items:center;
+    animation:popIn .35s ease;
+  }
+  @keyframes popIn{ from{ opacity:0; transform:scale(0.7); } to{ opacity:1; transform:scale(1); } }
+
+  .pan{
+    width:110px; height:110px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, var(--tawa-rim), var(--tawa) 70%);
+    border:5px solid #17120D;
+    position:relative; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:inset 0 4px 10px rgba(0,0,0,0.5), 0 6px 14px rgba(0,0,0,0.4);
+    transition:transform .08s ease;
+  }
+  .pan:active{ transform:scale(0.94); }
+
+  .ring{ position:absolute; top:-5px; left:-5px; width:120px; height:120px; transform:rotate(-90deg); }
+  .ring circle{ fill:none; stroke-width:5; }
+  .ring .track{ stroke:rgba(255,255,255,0.06); }
+  .ring .progress{ stroke:var(--good); stroke-linecap:round; transition:stroke .2s ease; }
+
+  .roti{
+    width:70px; height:70px; border-radius:50%;
+    background:var(--roti-raw);
+    box-shadow:inset 0 2px 6px rgba(0,0,0,0.25);
+    transition:background .25s ease;
+    position:relative;
+  }
+  .roti::after{
+    content:''; position:absolute; inset:0; border-radius:50%;
+    background:radial-gradient(circle at 40% 35%, rgba(255,255,255,0.35), transparent 55%);
+  }
+  .roti.hidden{ visibility:hidden; }
+  .roti.puff{ animation:puff .3s ease; }
+  @keyframes puff{ 0%{ transform:scale(1); } 40%{ transform:scale(1.14); } 100%{ transform:scale(1); } }
+
+  .pan-label{
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--cream-dim);
+    margin-top:8px; height:14px;
+  }
+
+  .flame{
+    width:30px; height:22px; margin-top:-6px;
+    background:radial-gradient(ellipse at 50% 100%, var(--flame-2) 0%, var(--flame) 55%, transparent 75%);
+    border-radius:50% 50% 50% 50% / 60% 60% 40% 40%;
+    animation:flicker 0.5s ease-in-out infinite alternate;
+    filter:blur(0.3px);
+  }
+  @keyframes flicker{ from{ transform:scaleY(1) scaleX(1); opacity:0.9; } to{ transform:scaleY(1.15) scaleX(0.9); opacity:1; } }
+
+  .toast{
+    position:fixed; top:20px; left:50%; transform:translateX(-50%);
+    background:var(--roti-cooked); color:#2B2118; font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px; font-weight:600; padding:10px 18px; border-radius:100px;
+    box-shadow:0 8px 18px rgba(0,0,0,0.4); opacity:0; pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease; z-index:30;
+  }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(6px); }
+
+  .overlay{
+    position:fixed; inset:0; background:rgba(10,8,6,0.86);
+    display:flex; align-items:center; justify-content:center; z-index:40;
+    padding:20px;
+  }
+  .overlay.hidden{ display:none; }
+  .panel{
+    background:var(--stove-2); border:1px solid #2E241A; border-radius:14px;
+    padding:34px 30px; max-width:380px; text-align:center;
+  }
+  .panel h2{ font-family:'Fraunces', serif; font-size:26px; margin:0 0 10px; }
+  .panel p{ color:var(--cream-dim); font-size:14px; line-height:1.6; margin:0 0 22px; }
+  .panel .score-line{ font-family:'IBM Plex Mono', monospace; font-size:14px; margin:4px 0; }
+  .panel .score-line b{ color:var(--flame-2); font-size:20px; }
+
+  .btn{
+    background:var(--chili); color:#fff; border:none; font-family:'IBM Plex Sans', sans-serif;
+    font-weight:600; font-size:15px; padding:14px 26px; border-radius:100px; cursor:pointer;
+    box-shadow:0 6px 16px rgba(224,67,42,0.4);
+  }
+  .btn:hover{ opacity:0.9; }
+  .btn.ghost{
+    background:transparent; border:1px solid var(--cream-dim); color:var(--cream-dim);
+    box-shadow:none; font-size:12.5px; padding:9px 16px; margin-top:14px;
+  }
+
+  .mute-btn{
+    position:fixed; top:16px; right:16px; background:transparent; border:1px solid #3E3022;
+    color:var(--cream-dim); font-family:'IBM Plex Mono', monospace; font-size:11px;
+    padding:7px 12px; border-radius:100px; cursor:pointer;
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .board.shake{ animation:none; }
+    .flame{ animation:none; }
+    .roti.puff{ animation:none; }
+    .pan-slot{ animation:none; }
+  }
+</style>
+</head>
+<body>
+
+<button class="mute-btn" id="muteBtn">Sound: on</button>
+
+<div class="wrap">
+  <h1>The Roti <span>Round-Up</span></h1>
+  <p class="tagline">Tap each roti before it burns. More pans join as you go.</p>
+
+  <div class="hud">
+    <div>Score<b id="score">0</b></div>
+    <div>Best<b id="best">0</b></div>
+    <div>Lives<div class="lives" id="lives"></div></div>
+  </div>
+
+  <div class="board" id="board"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="overlay" id="startOverlay">
+  <div class="panel">
+    <h2>Ready the tawa</h2>
+    <p>Tap a roti once it's browning to flip it. Two good flips and it's done. Let it sit too long, and it burns — three burns and you're out.</p>
+    <button class="btn" id="startBtn">Start Cooking</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overOverlay">
+  <div class="panel">
+    <h2>Kitchen's closed</h2>
+    <p class="score-line">Score: <b id="finalScore">0</b></p>
+    <p class="score-line" id="newBestLine" style="display:none; color:var(--flame-2);">New best!</p>
+    <button class="btn" id="restartBtn">Cook Again</button>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'roti-roundup-highscore';
+
+const cfg = {
+  startPans: 2,
+  maxPans: 6,
+  panThresholds: [0, 40, 90, 150, 220, 320],
+  side1Base: 3400,
+  side2Base: 2600,
+  respawnMin: 450,
+  respawnMax: 900,
+  startLives: 3
+};
+
+let score = 0, best = 0, lives = cfg.startLives, streak = 0;
+let panCount = cfg.startPans;
+let pans = [];
+let running = false;
+let soundOn = true;
+let audioCtx = null;
+
+function beep(freq, dur, type='sine', vol=0.18){
+  if(!soundOn) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type; osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  }catch(e){ /* audio unsupported, ignore */ }
+}
+function sfxFlip(){ beep(520, 0.12, 'triangle', 0.16); }
+function sfxDone(){ beep(660, 0.1, 'sine', 0.16); setTimeout(()=>beep(880,0.14,'sine',0.14), 90); }
+function sfxBurn(){ beep(140, 0.35, 'sawtooth', 0.18); }
+function sfxNewPan(){ beep(440, 0.08, 'square', 0.1); setTimeout(()=>beep(550,0.1,'square',0.1), 80); }
+
+function durationMultiplier(){
+  return Math.max(0.6, 1 - (panCount - cfg.startPans) * 0.08);
+}
+
+function makeEmptyPan(id){ return { id, state:'empty', side:0, startTime:0, duration:0, respawnAt:0 }; }
+
+function spawnRoti(pan){
+  const mult = durationMultiplier();
+  pan.state = 'cooking';
+  pan.side = 1;
+  pan.startTime = performance.now();
+  pan.duration = cfg.side1Base * mult;
+}
+
+function scheduleRespawn(pan){
+  pan.state = 'empty';
+  pan.respawnAt = performance.now() + (cfg.respawnMin + Math.random()*(cfg.respawnMax - cfg.respawnMin));
+}
+
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => t.classList.remove('show'), 1300);
+}
+
+function maybeAddPan(){
+  let target = cfg.startPans;
+  for(let i = 0; i < cfg.panThresholds.length; i++){
+    if(score >= cfg.panThresholds[i]) target = cfg.startPans - 1 + i + 1;
+  }
+  target = Math.min(target, cfg.maxPans);
+  if(target > panCount){
+    panCount = target;
+    pans.push(makeEmptyPan(pans.length));
+    sfxNewPan();
+    showToast('Another pan\u2019s on the stove');
+    buildBoard();
+  }
+}
+
+function buildBoard(){
+  const board = document.getElementById('board');
+  board.innerHTML = pans.map(p => `
+    <div class="pan-slot">
+      <div class="pan" data-id="${p.id}">
+        <svg class="ring" viewBox="0 0 120 120">
+          <circle class="track" cx="60" cy="60" r="52"></circle>
+          <circle class="progress" id="ring-${p.id}" cx="60" cy="60" r="52"
+                   stroke-dasharray="${2*Math.PI*52}" stroke-dashoffset="0"></circle>
+        </svg>
+        <div class="roti hidden" id="roti-${p.id}"></div>
+      </div>
+      <div class="flame"></div>
+      <div class="pan-label" id="label-${p.id}"></div>
+    </div>
+  `).join('');
+  board.querySelectorAll('.pan').forEach(el => {
+    el.addEventListener('click', () => handleTap(Number(el.dataset.id)));
+  });
+}
+
+function handleTap(id){
+  if(!running) return;
+  const pan = pans.find(p => p.id === id);
+  if(!pan) return;
+
+  if(pan.state === 'cooking'){
+    const rotiEl = document.getElementById(`roti-${id}`);
+    rotiEl.classList.remove('puff'); void rotiEl.offsetWidth; rotiEl.classList.add('puff');
+
+    if(pan.side === 1){
+      pan.side = 2;
+      pan.startTime = performance.now();
+      pan.duration = cfg.side2Base * durationMultiplier();
+      sfxFlip();
+    } else {
+      streak++;
+      score += 10 + Math.min(streak * 2, 30);
+      sfxDone();
+      updateScore();
+      maybeAddPan();
+      scheduleRespawn(pan);
+    }
+  } else if(pan.state === 'burnt'){
+    scheduleRespawn(pan);
+  }
+}
+
+function burnPan(pan){
+  pan.state = 'burnt';
+  streak = 0;
+  lives--;
+  sfxBurn();
+  document.getElementById('board').classList.remove('shake');
+  void document.getElementById('board').offsetWidth;
+  document.getElementById('board').classList.add('shake');
+  updateLives();
+  if(lives <= 0){
+    endGame();
+  }
+}
+
+function updateScore(){
+  document.getElementById('score').textContent = score;
+}
+function updateLives(){
+  const el = document.getElementById('lives');
+  el.innerHTML = Array.from({length: cfg.startLives}).map((_,i) =>
+    `<div class="life-dot ${i < lives ? '' : 'lost'}"></div>`
+  ).join('');
+}
+
+function tick(now){
+  if(!running){ return; }
+  pans.forEach(pan => {
+    const rotiEl = document.getElementById(`roti-${pan.id}`);
+    const ringEl = document.getElementById(`ring-${pan.id}`);
+    const labelEl = document.getElementById(`label-${pan.id}`);
+    if(!rotiEl || !ringEl) return;
+
+    if(pan.state === 'empty'){
+      rotiEl.classList.add('hidden');
+      ringEl.style.strokeDashoffset = 2*Math.PI*52;
+      labelEl.textContent = '';
+      if(now >= pan.respawnAt) spawnRoti(pan);
+      return;
+    }
+
+    if(pan.state === 'burnt'){
+      rotiEl.classList.remove('hidden');
+      rotiEl.style.background = 'var(--burnt)';
+      labelEl.textContent = 'burnt — tap to clear';
+      ringEl.style.strokeDashoffset = 0;
+      ringEl.querySelector ? null : null;
+      document.getElementById(`ring-${pan.id}`).setAttribute('class','progress');
+      document.getElementById(`ring-${pan.id}`).style.stroke = 'var(--bad)';
+      return;
+    }
+
+    // cooking
+    const progress = Math.min(1, (now - pan.startTime) / pan.duration);
+    rotiEl.classList.remove('hidden');
+    const raw = [239,224,188], cooked = [201,127,46];
+    const mix = raw.map((v,i) => Math.round(v + (cooked[i]-v)*progress));
+    rotiEl.style.background = `rgb(${mix[0]},${mix[1]},${mix[2]})`;
+    labelEl.textContent = pan.side === 1 ? 'flip 1 of 2' : 'flip 2 of 2';
+
+    const circumference = 2*Math.PI*52;
+    ringEl.style.strokeDashoffset = circumference * (1 - progress);
+    ringEl.style.stroke = progress < 0.6 ? 'var(--good)' : progress < 0.85 ? 'var(--warn)' : 'var(--bad)';
+
+    if(progress >= 1){
+      burnPan(pan);
+    }
+  });
+
+  requestAnimationFrame(tick);
+}
+
+function startGame(){
+  score = 0; lives = cfg.startLives; streak = 0; panCount = cfg.startPans;
+  pans = Array.from({length: cfg.startPans}).map((_,i) => makeEmptyPan(i));
+  pans.forEach((p,i) => { p.respawnAt = performance.now() + i * 300; });
+  updateScore(); updateLives();
+  buildBoard();
+  document.getElementById('startOverlay').classList.add('hidden');
+  document.getElementById('overOverlay').classList.add('hidden');
+  running = true;
+  requestAnimationFrame(tick);
+}
+
+function endGame(){
+  running = false;
+  document.getElementById('finalScore').textContent = score;
+  if(score > best){
+    best = score;
+    document.getElementById('newBestLine').style.display = 'block';
+    saveBest();
+  } else {
+    document.getElementById('newBestLine').style.display = 'none';
+  }
+  document.getElementById('best').textContent = best;
+  document.getElementById('overOverlay').classList.remove('hidden');
+}
+
+async function loadBest(){
+  try{
+    const result = await window.storage.get(STORAGE_KEY, false);
+    if(result && result.value) best = parseInt(result.value, 10) || 0;
+  }catch(e){ best = 0; }
+  document.getElementById('best').textContent = best;
+}
+async function saveBest(){
+  try{ await window.storage.set(STORAGE_KEY, String(best), false); }
+  catch(e){ console.error('Could not save high score', e); }
+}
+
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('restartBtn').addEventListener('click', startGame);
+document.getElementById('muteBtn').addEventListener('click', () => {
+  soundOn = !soundOn;
+  document.getElementById('muteBtn').textContent = soundOn ? 'Sound: on' : 'Sound: off';
+});
+
+updateLives();
+loadBest();
+</script>
+
+</body>
+</html>
